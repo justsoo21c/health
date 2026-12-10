@@ -4,7 +4,7 @@ import { createReminderEngine, type StretchNotificationOptions } from "@/lib/rem
 import { loadSkip } from "@/lib/settings";
 
 const hours = { start: 510, end: 1050 };
-const settings = { ...hours, duration: 10 };
+const settings = { ...hours, duration: 10, interval: 30 };
 const noHolidays = () => null;
 const at = (h: number, m = 0, s = 0, day = 10) => new Date(2026, 11, day, h, m, s);
 

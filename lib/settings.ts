@@ -7,10 +7,13 @@ export type Settings = {
   end: number;
   /** 알림 표시 시간(초) */
   duration: number;
+  /** 알림 간격(분) */
+  interval: number;
 };
 
-export const DEFAULT_SETTINGS: Settings = { start: 8 * 60 + 30, end: 17 * 60 + 30, duration: 10 };
+export const DEFAULT_SETTINGS: Settings = { start: 8 * 60 + 30, end: 17 * 60 + 30, duration: 10, interval: 30 };
 export const DURATION_OPTIONS = [5, 10, 15, 20, 30, 60] as const;
+export const INTERVAL_OPTIONS = [10, 15, 20, 30, 45, 60, 90, 120] as const;
 /** 6:00–22:00, 30분 단위 */
 export const HOUR_OPTIONS: number[] = Array.from({ length: 33 }, (_, i) => 6 * 60 + i * 30);
 
@@ -43,7 +46,15 @@ export function parseSettings(raw: string | null): Settings {
     (v.end as number) > (v.start as number) &&
     (DURATION_OPTIONS as readonly number[]).includes(v.duration as number)
   ) {
-    return { start: v.start as number, end: v.end as number, duration: v.duration as number };
+    // 간격을 저장하기 전에 쓰던 설정에는 간격이 없으니 기본 간격으로 읽는다.
+    const interval = (INTERVAL_OPTIONS as readonly number[]).includes(v.interval as number)
+      ? (v.interval as number)
+      : v.interval === undefined
+        ? DEFAULT_SETTINGS.interval
+        : null;
+    if (interval != null) {
+      return { start: v.start as number, end: v.end as number, duration: v.duration as number, interval };
+    }
   }
   return DEFAULT_SETTINGS;
 }

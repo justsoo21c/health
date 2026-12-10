@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "스트레칭 알림",
-  description: "업무 시간 30분마다 앉아서 하는 스트레칭 동작을 알림으로 보내 드려요.",
+  description: "업무 시간 중 정한 간격마다 앉아서 하는 스트레칭 동작을 알림으로 보내 드려요.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

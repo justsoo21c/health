@@ -10,8 +10,8 @@ import {
   type Settings,
 } from "@/lib/settings";
 
-/** 설정에 개발 확인용 간격이 덧붙을 수 있다. */
-export type ScheduleSettings = Settings & Partial<Pick<Hours, "step" | "ignoreDays">>;
+/** 설정에 개발 확인용 "쉬는 날 무시"가 덧붙을 수 있다. */
+export type ScheduleSettings = Settings & Partial<Pick<Hours, "ignoreDays">>;
 
 /** 예정 시각보다 이만큼까지 늦게 알려도 된다. 그보다 늦으면 건너뛴다. */
 export const GRACE_MS = 90_000;

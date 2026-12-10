@@ -7,8 +7,8 @@ const DAY_SEARCH_LIMIT = 400;
 export type Hours = {
   start: number;
   end: number;
-  /** 알림 간격(분). 정하지 않으면 30분. 개발 확인용. */
-  step?: number;
+  /** 알림 간격(분). 정하지 않으면 30분. */
+  interval?: number;
   /** true면 주말과 공휴일에도 알린다. 개발 확인용. */
   ignoreDays?: boolean;
 };
@@ -37,7 +37,7 @@ export function dateKey(d: Date): string {
 
 export function slotMinutes(hours: Hours): number[] {
   const out: number[] = [];
-  for (let t = hours.start; t <= hours.end; t += hours.step ?? 30) out.push(t);
+  for (let t = hours.start; t <= hours.end; t += hours.interval ?? 30) out.push(t);
   return out;
 }
 

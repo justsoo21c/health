@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DevCard } from "@/components/reminder/dev-card";
 import { DurationCard } from "@/components/reminder/duration-card";
 import { InstallCard } from "@/components/reminder/install-card";
+import { IntervalCard } from "@/components/reminder/interval-card";
 import { StatusCard, type Permission } from "@/components/reminder/status-card";
 import { WorkHoursCard } from "@/components/reminder/work-hours-card";
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
@@ -85,7 +86,7 @@ export function ReminderApp() {
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">스트레칭 알림</h1>
         <p className="text-muted-foreground">
-          평일 업무 시간에 30분마다, 앉은 자리에서 따라 할 스트레칭 하나를 알림으로 보내 드려요.
+          평일 업무 시간에 정해 둔 간격마다, 앉은 자리에서 따라 할 스트레칭 하나를 알림으로 보내 드려요.
         </p>
       </header>
       {ready && (
@@ -98,6 +99,7 @@ export function ReminderApp() {
             onAllow={allow}
           />
           <WorkHoursCard settings={settings} onChange={setSettings} />
+          <IntervalCard settings={settings} onChange={setSettings} />
           <DurationCard settings={settings} onChange={setSettings} />
           {isDevMode() && <DevCard dev={dev} onChange={setDev} />}
           <InstallCard installed={installed} canInstall={canInstall} onInstall={install} />
