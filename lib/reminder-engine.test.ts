@@ -190,3 +190,14 @@ describe("알림을 만들 수 없을 때", () => {
     expect(FakeNotification.created).toHaveLength(1);
   });
 });
+
+describe("창이 닫힐 때", () => {
+  test("열려 있는 알림을 함께 닫아 화면에 남지 않게 한다", async () => {
+    const { engine } = makeEngine();
+    await engine.tick(at(10, 30), settings, noHolidays);
+    const n = FakeNotification.created[0];
+    expect(n.closed).toBe(false);
+    engine.dispose();
+    expect(n.closed).toBe(true);
+  });
+});

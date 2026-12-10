@@ -27,14 +27,14 @@ export function useInstallPrompt() {
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    const standalone = matchMedia("(display-mode: standalone)");
+    const standalone = typeof matchMedia === "function" ? matchMedia("(display-mode: standalone)") : null;
     const onDisplayMode = () => setInstalled(isStandalone());
-    standalone.addEventListener("change", onDisplayMode);
+    standalone?.addEventListener("change", onDisplayMode);
     onDisplayMode();
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
-      standalone.removeEventListener("change", onDisplayMode);
+      standalone?.removeEventListener("change", onDisplayMode);
     };
   }, []);
 

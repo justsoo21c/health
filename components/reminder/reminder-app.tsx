@@ -6,6 +6,7 @@ import { DurationCard } from "@/components/reminder/duration-card";
 import { InstallCard } from "@/components/reminder/install-card";
 import { StatusCard, type Permission } from "@/components/reminder/status-card";
 import { WorkHoursCard } from "@/components/reminder/work-hours-card";
+import { useInstallPrompt } from "@/hooks/use-install-prompt";
 import { useSettings, useSkip } from "@/hooks/use-settings";
 import { notifyStoredChange } from "@/hooks/use-stored-value";
 import { useTicker } from "@/hooks/use-ticker";
@@ -21,6 +22,8 @@ function readPermission(): Permission {
 export function ReminderApp() {
   const [settings, setSettings] = useSettings();
   const skip = useSkip();
+  // 설치 제안은 화면이 준비되기 전에도 올 수 있어, 화면 맨 위에서 먼저 받아 둔다.
+  const { installed, canInstall, install } = useInstallPrompt();
   const [now, setNow] = useState<Date | null>(null);
   const [permission, setPermission] = useState<Permission | null>(null);
   const [holidays, setHolidays] = useState<{ years: string; lookup: HolidayLookup } | null>(null);
@@ -59,6 +62,12 @@ export function ReminderApp() {
     void engine.current.tick(current, s, lookup);
   });
 
+  useEffect(() => {
+    const closeOpenNotification = () => engine.current?.dispose();
+    window.addEventListener("pagehide", closeOpenNotification);
+    return () => window.removeEventListener("pagehide", closeOpenNotification);
+  }, []);
+
   const allow = useCallback(async () => {
     if (typeof Notification === "undefined") return;
     await Notification.requestPermission();
@@ -85,7 +94,7 @@ export function ReminderApp() {
           />
           <WorkHoursCard settings={settings} onChange={setSettings} />
           <DurationCard settings={settings} onChange={setSettings} />
-          <InstallCard />
+          <InstallCard installed={installed} canInstall={canInstall} onInstall={install} />
         </>
       )}
     </div>

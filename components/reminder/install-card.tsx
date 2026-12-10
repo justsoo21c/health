@@ -6,11 +6,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useInstallPrompt } from "@/hooks/use-install-prompt";
 
-export function InstallCard() {
-  const { installed, canInstall, install } = useInstallPrompt();
+type Props = { installed: boolean; canInstall: boolean; onInstall: () => void };
 
+export function InstallCard({ installed, canInstall, onInstall }: Props) {
   return (
     <Card>
       <CardHeader>
@@ -29,7 +28,7 @@ export function InstallCard() {
         <CardContent className="flex flex-col gap-3">
           {!installed && (
             <div>
-              <Button variant="outline" onClick={install}>
+              <Button variant="outline" onClick={onInstall}>
                 앱으로 설치하기
               </Button>
             </div>

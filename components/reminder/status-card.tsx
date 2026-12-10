@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { formatDateTime, formatTime, isSameDay } from "@/lib/format";
 import type { Plan } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
@@ -163,7 +164,7 @@ export function StatusCard({ now, plan, permission, duration, onAllow }: Props) 
         {note}
         {showSlots && (
           <>
-            <hr className="border-border" />
+            <Separator />
             <p className="text-sm text-muted-foreground">오늘 남은 알림 {plan.remaining}번</p>
             <ul aria-label="오늘 알림 시각" className="flex flex-wrap gap-1.5">
               {plan.slots.map(({ time, state }) => (

@@ -255,3 +255,21 @@ describe("다른 창과 설정 공유", () => {
     await waitFor(() => expect(screen.getByLabelText("표시 시간")).toHaveValue("30"));
   });
 });
+
+describe("앱으로 설치: 화면이 준비되기 전에 온 설치 제안", () => {
+  test("공휴일을 불러오는 중에 브라우저가 설치를 제안해도 버튼이 나타난다", async () => {
+    FakeNotification.permission = "granted";
+    setNow(at(12, 10, 10, 12));
+    render(<ReminderApp />);
+    const prompt = vi.fn(async () => {});
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+          prompt,
+          userChoice: Promise.resolve({ outcome: "dismissed", platform: "web" }),
+        }),
+      );
+    });
+    expect(await screen.findByRole("button", { name: "앱으로 설치하기" })).toBeInTheDocument();
+  });
+});

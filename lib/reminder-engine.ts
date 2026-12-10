@@ -19,6 +19,8 @@ export type StretchNotificationOptions = NotificationOptions & { image?: string 
 export type ReminderEngine = {
   /** 1초마다 부른다. 알릴 시각이면 알림을 띄우고, 표시 시간이 지난 알림은 닫는다. */
   tick(now: Date, settings: Settings, holidays: HolidayLookup): Promise<void>;
+  /** 창이 닫힐 때 열려 있는 알림을 함께 닫는다. 닫지 않으면 알림이 계속 남는다. */
+  dispose(): void;
 };
 
 export type EngineDeps = {
@@ -56,6 +58,10 @@ export function createReminderEngine(deps: EngineDeps): ReminderEngine {
   }
 
   return {
+    dispose() {
+      open?.notification.close();
+      open = null;
+    },
     async tick(now, settings, holidays) {
       if (open && now.getTime() >= open.closeAt) {
         open.notification.close();

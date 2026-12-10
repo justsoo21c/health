@@ -10,7 +10,11 @@ const cache = new Map<string, Promise<string | undefined>>();
 export function getArtImage(moveId: string): Promise<string | undefined> {
   let pending = cache.get(moveId);
   if (!pending) {
-    pending = render(moveId).catch(() => undefined);
+    // 실패한 결과는 캐시에 남기지 않아, 다음 알림에서 다시 시도한다.
+    pending = render(moveId).catch(() => {
+      cache.delete(moveId);
+      return undefined;
+    });
     cache.set(moveId, pending);
   }
   return pending;
