@@ -31,7 +31,7 @@ export function WorkHoursCard({ settings, onChange }: Props) {
       <CardHeader>
         <CardTitle>업무 시간</CardTitle>
         <CardDescription>
-          평일(주말·공휴일 제외) 이 시간 동안 30분마다 알려 드려요. 시작과 끝 시각에도 알려 드려요.
+          평일(주말·공휴일 제외) 이 시간 동안 정한 간격마다 알려 드려요. 시작 시각에도 알려 드려요.
         </CardDescription>
       </CardHeader>
       <CardContent>

@@ -192,13 +192,13 @@ test.describe("설정 유지", () => {
   });
 });
 
-test.describe("개발용 알림 간격", () => {
+test.describe("개발용 짧은 간격", () => {
   test("간격을 1분으로 바꾸면 10:30과 10:31에 알림이 연달아 뜬다", async ({ page }) => {
     await stubNotification(page, "granted");
     await startAt(page, "2026-12-10T10:29:56");
     await expect(page.getByText("알림 켜짐")).toBeVisible();
 
-    await page.getByLabel("알림 간격").selectOption("1");
+    await page.getByLabel("짧은 간격").selectOption("1");
     await page.clock.runFor(5_000);
     await expect.poll(() => noteCount(page)).toBe(1);
 
@@ -206,5 +206,22 @@ test.describe("개발용 알림 간격", () => {
     await expect.poll(() => noteCount(page)).toBe(2);
     await page.clock.runFor(60_000);
     await expect.poll(() => noteCount(page)).toBe(3);
+  });
+});
+
+test.describe("알림 간격 설정", () => {
+  test("간격을 1시간으로 바꾸면 10:30 다음 알림이 30분 뒤가 아니라 11:30에 뜬다", async ({ page }) => {
+    await stubNotification(page, "granted");
+    await startAt(page, "2026-12-10T10:29:56");
+    await expect(page.getByText("알림 켜짐")).toBeVisible();
+
+    await page.getByLabel("알림 간격", { exact: true }).selectOption("60");
+    await page.clock.runFor(5_000);
+    await expect.poll(() => noteCount(page)).toBe(1);
+
+    await page.clock.runFor(30 * 60_000); // 11:00
+    expect(await noteCount(page)).toBe(1);
+    await page.clock.runFor(30 * 60_000); // 11:30
+    await expect.poll(() => noteCount(page)).toBe(2);
   });
 });

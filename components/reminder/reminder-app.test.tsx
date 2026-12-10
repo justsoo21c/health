@@ -274,13 +274,13 @@ describe("앱으로 설치: 화면이 준비되기 전에 온 설치 제안", ()
   });
 });
 
-describe("개발용 알림 간격", () => {
+describe("개발용 짧은 간격", () => {
   test("개발 환경에서는 간격을 고를 수 있고, 1분으로 바꾸면 다음 알림이 1분 뒤가 된다", async () => {
     await openApp(at(12, 10, 10, 12));
     expect(screen.getByText("개발 전용")).toBeInTheDocument();
     expect(screen.getByText("10:30", { selector: "p" })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("알림 간격"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("짧은 간격"), { target: { value: "1" } });
 
     await waitFor(() => expect(screen.getByText("10:13", { selector: "p" })).toBeInTheDocument());
   });
@@ -300,6 +300,31 @@ describe("개발용 알림 간격", () => {
     await openApp(at(12, 10, 10, 12));
     expect(screen.queryByText("개발 전용")).not.toBeInTheDocument();
     expect(screen.getByText("10:30", { selector: "p" })).toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("알림 간격 설정", () => {
+  test("간격을 45분으로 바꾸면 다음 알림 시각과 하루 알림 횟수가 바뀌고, 다시 열어도 유지된다", async () => {
+    await openApp(at(12, 10, 10, 12));
+    expect(screen.getByLabelText("알림 간격")).toHaveValue("30");
+    expect(screen.getByText("10:30", { selector: "p" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("알림 간격"), { target: { value: "45" } });
+
+    await waitFor(() => expect(screen.getByText("10:45", { selector: "p" })).toBeInTheDocument());
+    expect(screen.getByText(/하루 13번 알려 드려요/)).toBeInTheDocument();
+    expect(loadSettings(localStorage).interval).toBe(45);
+  });
+
+  test("운영 빌드에서도 설정한 알림 간격이 적용된다", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    localStorage.setItem(
+      "stretch-reminder:settings",
+      JSON.stringify({ start: 510, end: 1050, duration: 10, interval: 45 }),
+    );
+    await openApp(at(12, 10, 10, 12));
+    expect(screen.getByText("10:45", { selector: "p" })).toBeInTheDocument();
     vi.unstubAllEnvs();
   });
 });

@@ -11,10 +11,10 @@ export function DevCard({ dev, onChange }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>개발용 알림 간격</CardTitle>
+        <CardTitle>개발용 짧은 간격</CardTitle>
         <CardDescription>
-          개발 환경에서만 보이는 설정이에요. 업무 시작 시각부터 이 간격으로 알림을 보내서 실제 알림을
-          빠르게 확인할 수 있어요.
+          개발 환경에서만 보이는 설정이에요. 업무 시작 시각부터 이 간격으로 알림을 보내서 실제 알림을 빠르게
+          확인할 수 있어요. 켜면 설정한 알림 간격보다 우선해요.
         </CardDescription>
         <div className="col-start-2 row-span-2 row-start-1 self-start justify-self-end">
           <Badge variant="outline">개발 전용</Badge>
@@ -23,7 +23,7 @@ export function DevCard({ dev, onChange }: Props) {
       <CardContent>
         <FieldGroup>
           <Field className="sm:max-w-[calc(50%-0.375rem)]">
-            <FieldLabel htmlFor="dev-step">알림 간격</FieldLabel>
+            <FieldLabel htmlFor="dev-step">짧은 간격</FieldLabel>
             <NativeSelect
               id="dev-step"
               className="w-full"
@@ -32,7 +32,7 @@ export function DevCard({ dev, onChange }: Props) {
             >
               {DEV_STEP_OPTIONS.map((min) => (
                 <NativeSelectOption key={min} value={min}>
-                  {min === DEFAULT_DEV_SETTINGS.step ? `${min}분 (기본)` : `${min}분`}
+                  {min === DEFAULT_DEV_SETTINGS.step ? "사용 안 함" : `${min}분`}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
