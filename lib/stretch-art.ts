@@ -153,15 +153,17 @@ const ARTS: Record<string, Art> = {
       ${arrow("M246,104 C238,124 210,132 182,132")}`,
   },
 
-  "wrist-pull": {
-    label: "팔 앞으로 뻗어 손목 당기기",
-    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}${SIDE_TORSO}
-      ${headSide(184, 46, 1)}
-      ${limb("M182,80 C206,84 232,82 252,80")}
-      <rect x="248" y="52" width="14" height="32" rx="6" fill="${SKIN}" class="l"/>
-      ${limb("M184,86 C200,110 232,104 258,64")}
-      ${hand(262, 56, 6)}
-      ${arrow("M290,56 L268,56")}`,
+  "side-bend": {
+    label: "한 팔 위로 올려 옆구리 늘이기",
+    body: `${CHAIR}
+      <g transform="rotate(-12 182 140)">
+        ${limb("M150,104 C140,118 140,132 160,138")}
+        ${TORSO}${HEAD}
+        ${limb("M214,104 C228,70 204,20 160,26")}
+        ${hand(158, 27, 7)}
+      </g>
+      ${DESK}
+      ${arrow("M118,44 C94,60 90,88 100,110")}`,
   },
 
   "toe-pull": {
