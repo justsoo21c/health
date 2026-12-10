@@ -29,7 +29,14 @@ Radius and spacing: `--radius` `0.625rem`, 파생 값은 `--radius-sm`–`--radi
 
 Source: `components/ui/`. 이 디렉터리가 바뀌면 이 절을 함께 고칩니다.
 
+- `Alert`
+- `Badge`
 - `Button`
+- `Card`
+- `Field`
+- `Label`
+- `NativeSelect`
+- `Separator`
 
 ## Rejected patterns
 
