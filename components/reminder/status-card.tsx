@@ -9,6 +9,8 @@ import { formatDateTime, formatTime, isSameDay } from "@/lib/format";
 import type { Plan } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 
+const MAX_SLOTS = 48;
+
 export type Permission = NotificationPermission | "unsupported";
 
 type Props = {
@@ -156,6 +158,9 @@ export function StatusCard({ now, plan, permission, duration, onAllow }: Props) 
     );
   }
 
+  // 개발용 짧은 간격에서는 알림 시각이 수백 개라, 지난 시각을 접고 앞으로 올 시각만 일부 보여 준다.
+  const upcomingSlots = plan.slots.filter((s) => s.state !== "past");
+  const shownSlots = plan.slots.length > MAX_SLOTS ? upcomingSlots.slice(0, MAX_SLOTS) : plan.slots;
   const showSlots = plan.kind === "running" || plan.kind === "resting";
   return (
     <Card>
@@ -167,7 +172,7 @@ export function StatusCard({ now, plan, permission, duration, onAllow }: Props) 
             <Separator />
             <p className="text-sm text-muted-foreground">오늘 남은 알림 {plan.remaining}번</p>
             <ul aria-label="오늘 알림 시각" className="flex flex-wrap gap-1.5">
-              {plan.slots.map(({ time, state }) => (
+              {shownSlots.map(({ time, state }) => (
                 <li
                   key={time.getTime()}
                   data-state={state}

@@ -191,3 +191,20 @@ test.describe("설정 유지", () => {
     await expect(page.getByText("하루 19번")).toBeVisible();
   });
 });
+
+test.describe("개발용 알림 간격", () => {
+  test("간격을 1분으로 바꾸면 10:30과 10:31에 알림이 연달아 뜬다", async ({ page }) => {
+    await stubNotification(page, "granted");
+    await startAt(page, "2026-12-10T10:29:56");
+    await expect(page.getByText("알림 켜짐")).toBeVisible();
+
+    await page.getByLabel("알림 간격").selectOption("1");
+    await page.clock.runFor(5_000);
+    await expect.poll(() => noteCount(page)).toBe(1);
+
+    await page.clock.runFor(60_000);
+    await expect.poll(() => noteCount(page)).toBe(2);
+    await page.clock.runFor(60_000);
+    await expect.poll(() => noteCount(page)).toBe(3);
+  });
+});

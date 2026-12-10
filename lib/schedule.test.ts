@@ -165,3 +165,33 @@ describe("알림을 띄울 시점 판단", () => {
     expect(dueSlot(at(11, 30), hours, noHolidays, skip, at(10, 30).getTime(), grace)).toEqual(at(11, 30));
   });
 });
+
+describe("개발 확인용 알림 간격", () => {
+  test("간격을 1분으로 줄이면 알림 시각이 1분마다 생긴다", () => {
+    expect(slotMinutes({ start: 540, end: 545, step: 1 })).toEqual([540, 541, 542, 543, 544, 545]);
+  });
+
+  test("간격을 정하지 않으면 30분이다", () => {
+    expect(slotMinutes({ start: 540, end: 600 })).toEqual([540, 570, 600]);
+  });
+
+  test("1분 간격이면 매 분마다 알림 시각이 되고, 직전 분은 지난 시각이다", () => {
+    const h = { start: 540, end: 700, step: 1 };
+    expect(dueSlot(at(10, 0), h, noHolidays, null, 0, 90_000)).toEqual(at(10, 0));
+    expect(dueSlot(at(10, 1), h, noHolidays, null, at(10, 0).getTime(), 90_000)).toEqual(at(10, 1));
+    const plan = planFor(new Date(2026, 11, 10, 10, 0, 30), h, noHolidays, null);
+    expect(hm(plan.next)).toBe("10:01");
+  });
+
+  test("쉬는 날 무시를 켜면 주말과 공휴일에도 알린다", () => {
+    const h = { start: 540, end: 700, step: 1, ignoreDays: true };
+    expect(dueSlot(at(10, 0, 12), h, noHolidays, null, 0, 90_000)).toEqual(at(10, 0, 12));
+    expect(dueSlot(at(10, 0, 25), h, holidays, null, 0, 90_000)).toEqual(at(10, 0, 25));
+    expect(planFor(at(9, 30, 12), h, noHolidays, null).kind).toBe("running");
+  });
+
+  test("쉬는 날 무시를 켜지 않으면 주말에는 알리지 않는다", () => {
+    const h = { start: 540, end: 700, step: 1 };
+    expect(dueSlot(at(10, 0, 12), h, noHolidays, null, 0, 90_000)).toBeNull();
+  });
+});

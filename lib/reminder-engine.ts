@@ -1,5 +1,5 @@
 import { moveDescription, pickMove } from "@/lib/moves";
-import { dueSlot, skipAfterClick, type HolidayLookup } from "@/lib/schedule";
+import { dueSlot, skipAfterClick, type HolidayLookup, type Hours } from "@/lib/schedule";
 import {
   loadLastFired,
   loadLastMove,
@@ -10,6 +10,9 @@ import {
   type Settings,
 } from "@/lib/settings";
 
+/** 설정에 개발 확인용 간격이 덧붙을 수 있다. */
+export type ScheduleSettings = Settings & Partial<Pick<Hours, "step" | "ignoreDays">>;
+
 /** 예정 시각보다 이만큼까지 늦게 알려도 된다. 그보다 늦으면 건너뛴다. */
 export const GRACE_MS = 90_000;
 
@@ -18,7 +21,7 @@ export type StretchNotificationOptions = NotificationOptions & { image?: string 
 
 export type ReminderEngine = {
   /** 1초마다 부른다. 알릴 시각이면 알림을 띄우고, 표시 시간이 지난 알림은 닫는다. */
-  tick(now: Date, settings: Settings, holidays: HolidayLookup): Promise<void>;
+  tick(now: Date, settings: ScheduleSettings, holidays: HolidayLookup): Promise<void>;
   /** 창이 닫힐 때 열려 있는 알림을 함께 닫는다. 닫지 않으면 알림이 계속 남는다. */
   dispose(): void;
 };
@@ -36,7 +39,7 @@ export function createReminderEngine(deps: EngineDeps): ReminderEngine {
   const { storage, notification, getImage, onSkip } = deps;
   let open: { notification: Notification; closeAt: number } | null = null;
 
-  async function show(slot: Date, now: Date, settings: Settings) {
+  async function show(slot: Date, now: Date, settings: ScheduleSettings) {
     const move = pickMove(loadLastMove(storage), deps.random);
     saveLastMove(storage, move.id);
     const image = await getImage(move.id);

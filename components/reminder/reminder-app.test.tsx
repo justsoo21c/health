@@ -273,3 +273,33 @@ describe("앱으로 설치: 화면이 준비되기 전에 온 설치 제안", ()
     expect(await screen.findByRole("button", { name: "앱으로 설치하기" })).toBeInTheDocument();
   });
 });
+
+describe("개발용 알림 간격", () => {
+  test("개발 환경에서는 간격을 고를 수 있고, 1분으로 바꾸면 다음 알림이 1분 뒤가 된다", async () => {
+    await openApp(at(12, 10, 10, 12));
+    expect(screen.getByText("개발 전용")).toBeInTheDocument();
+    expect(screen.getByText("10:30", { selector: "p" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("알림 간격"), { target: { value: "1" } });
+
+    await waitFor(() => expect(screen.getByText("10:13", { selector: "p" })).toBeInTheDocument());
+  });
+
+  test("쉬는 날 무시를 켜면 주말에도 다음 스트레칭을 오늘 시각으로 보여 준다", async () => {
+    await openApp(at(12, 12, 10, 12)); // 토요일
+    expect(screen.getByText("쉬는 날", { exact: true })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("주말과 공휴일에도 알리기"));
+
+    await screen.findByText("알림 켜짐");
+  });
+
+  test("운영 빌드에서는 개발용 설정 카드가 없고, 저장된 값이 있어도 무시한다", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    localStorage.setItem("stretch-reminder:dev", JSON.stringify({ step: 1, ignoreDays: true }));
+    await openApp(at(12, 10, 10, 12));
+    expect(screen.queryByText("개발 전용")).not.toBeInTheDocument();
+    expect(screen.getByText("10:30", { selector: "p" })).toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+});

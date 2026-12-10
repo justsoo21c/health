@@ -1,16 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { DevCard } from "@/components/reminder/dev-card";
 import { DurationCard } from "@/components/reminder/duration-card";
 import { InstallCard } from "@/components/reminder/install-card";
 import { StatusCard, type Permission } from "@/components/reminder/status-card";
 import { WorkHoursCard } from "@/components/reminder/work-hours-card";
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
+import { useDevSettings } from "@/hooks/use-dev-settings";
 import { useSettings, useSkip } from "@/hooks/use-settings";
 import { notifyStoredChange } from "@/hooks/use-stored-value";
 import { useTicker } from "@/hooks/use-ticker";
 import { getArtImage } from "@/lib/art-image";
+import { isDevMode, scheduleOverrides } from "@/lib/dev-settings";
 import { loadHolidayLookup } from "@/lib/holidays";
 import { createReminderEngine, type ReminderEngine } from "@/lib/reminder-engine";
 import { planFor, type HolidayLookup } from "@/lib/schedule";
@@ -21,7 +24,9 @@ function readPermission(): Permission {
 
 export function ReminderApp() {
   const [settings, setSettings] = useSettings();
+  const [dev, setDev] = useDevSettings();
   const skip = useSkip();
+  const schedule = useMemo(() => ({ ...settings, ...scheduleOverrides(dev) }), [settings, dev]);
   // 설치 제안은 화면이 준비되기 전에도 올 수 있어, 화면 맨 위에서 먼저 받아 둔다.
   const { installed, canInstall, install } = useInstallPrompt();
   const [now, setNow] = useState<Date | null>(null);
@@ -42,9 +47,9 @@ export function ReminderApp() {
   }, [year]);
 
   const engine = useRef<ReminderEngine | null>(null);
-  const latest = useRef({ settings, lookup: holidays?.lookup });
+  const latest = useRef({ settings: schedule, lookup: holidays?.lookup });
   useEffect(() => {
-    latest.current = { settings, lookup: holidays?.lookup };
+    latest.current = { settings: schedule, lookup: holidays?.lookup };
   });
 
   useTicker(() => {
@@ -87,13 +92,14 @@ export function ReminderApp() {
         <>
           <StatusCard
             now={now}
-            plan={planFor(now, settings, holidays.lookup, skip)}
+            plan={planFor(now, schedule, holidays.lookup, skip)}
             permission={permission}
             duration={settings.duration}
             onAllow={allow}
           />
           <WorkHoursCard settings={settings} onChange={setSettings} />
           <DurationCard settings={settings} onChange={setSettings} />
+          {isDevMode() && <DevCard dev={dev} onChange={setDev} />}
           <InstallCard installed={installed} canInstall={canInstall} onInstall={install} />
         </>
       )}

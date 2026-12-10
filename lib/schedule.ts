@@ -4,7 +4,14 @@ export const SKIP_MINUTES = 60;
 const DAY_SEARCH_LIMIT = 400;
 
 /** 하루 안의 분 단위 시각. 8:30 = 510 */
-export type Hours = { start: number; end: number };
+export type Hours = {
+  start: number;
+  end: number;
+  /** 알림 간격(분). 정하지 않으면 30분. 개발 확인용. */
+  step?: number;
+  /** true면 주말과 공휴일에도 알린다. 개발 확인용. */
+  ignoreDays?: boolean;
+};
 /** `YYYY-MM-DD`로 공휴일 이름을 찾는다. 공휴일이 아니면 null. */
 export type HolidayLookup = (dateKey: string) => string | null;
 /** 알림을 눌러 닫은 시각(from)부터 until까지 쉰다. 둘 다 epoch ms. */
@@ -30,7 +37,7 @@ export function dateKey(d: Date): string {
 
 export function slotMinutes(hours: Hours): number[] {
   const out: number[] = [];
-  for (let t = hours.start; t <= hours.end; t += 30) out.push(t);
+  for (let t = hours.start; t <= hours.end; t += hours.step ?? 30) out.push(t);
   return out;
 }
 
@@ -73,7 +80,7 @@ export function planFor(
   holidays: HolidayLookup,
   skip: Skip | null,
 ): Plan {
-  const off = dayOff(now, holidays);
+  const off = hours.ignoreDays ? null : dayOff(now, holidays);
   if (off) {
     return {
       kind: "off",
@@ -123,10 +130,10 @@ export function dueSlot(
   lastFired: number,
   graceMs: number,
 ): Date | null {
-  if (dayOff(now, holidays)) return null;
+  if (!hours.ignoreDays && dayOff(now, holidays)) return null;
   const t = now.getTime();
   return (
-    slotsOn(now, hours).find(
+    slotsOn(now, hours).findLast(
       (slot) =>
         slot.getTime() <= t &&
         t - slot.getTime() < graceMs &&
