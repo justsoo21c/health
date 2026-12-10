@@ -1,0 +1,74 @@
+import { moveDescription, pickMove } from "@/lib/moves";
+import { dueSlot, skipAfterClick, type HolidayLookup } from "@/lib/schedule";
+import {
+  loadLastFired,
+  loadLastMove,
+  loadSkip,
+  saveLastFired,
+  saveLastMove,
+  saveSkip,
+  type Settings,
+} from "@/lib/settings";
+
+/** 예정 시각보다 이만큼까지 늦게 알려도 된다. 그보다 늦으면 건너뛴다. */
+export const GRACE_MS = 90_000;
+
+/** `image`는 Chrome·Edge가 받는 확장 옵션이라 DOM 타입에 없다. */
+export type StretchNotificationOptions = NotificationOptions & { image?: string };
+
+export type ReminderEngine = {
+  /** 1초마다 부른다. 알릴 시각이면 알림을 띄우고, 표시 시간이 지난 알림은 닫는다. */
+  tick(now: Date, settings: Settings, holidays: HolidayLookup): Promise<void>;
+};
+
+export type EngineDeps = {
+  storage: Storage;
+  notification: typeof Notification;
+  getImage: (moveId: string) => Promise<string | undefined>;
+  random?: () => number;
+  /** 알림을 눌러 쉬기가 시작되었을 때 */
+  onSkip: () => void;
+};
+
+export function createReminderEngine(deps: EngineDeps): ReminderEngine {
+  const { storage, notification, getImage, onSkip } = deps;
+  let open: { notification: Notification; closeAt: number } | null = null;
+
+  async function show(slot: Date, now: Date, settings: Settings) {
+    const move = pickMove(loadLastMove(storage), deps.random);
+    saveLastMove(storage, move.id);
+    const image = await getImage(move.id);
+
+    // 같은 알림 시각의 알림은 태그가 같아 창이 둘이어도 하나로 합쳐진다.
+    const options: StretchNotificationOptions = {
+      body: moveDescription(move, settings.duration),
+      image,
+      tag: `stretch-${slot.getTime()}`,
+      requireInteraction: true,
+    };
+    const n = new notification(move.name, options);
+    n.onclick = () => {
+      n.close();
+      saveSkip(storage, skipAfterClick(slot));
+      onSkip();
+    };
+    open = { notification: n, closeAt: now.getTime() + settings.duration * 1000 };
+  }
+
+  return {
+    async tick(now, settings, holidays) {
+      if (open && now.getTime() >= open.closeAt) {
+        open.notification.close();
+        open = null;
+      }
+      if (notification.permission !== "granted") return;
+
+      const slot = dueSlot(now, settings, holidays, loadSkip(storage), loadLastFired(storage), GRACE_MS);
+      if (!slot) return;
+      // 그림을 만드는 동안 다음 tick이 같은 알림을 또 띄우지 않도록 먼저 기록한다.
+      saveLastFired(storage, slot.getTime());
+      await show(slot, now, settings);
+    },
+  };
+}
+
