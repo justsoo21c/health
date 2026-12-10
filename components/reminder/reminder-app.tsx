@@ -1,0 +1,93 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { DurationCard } from "@/components/reminder/duration-card";
+import { InstallCard } from "@/components/reminder/install-card";
+import { StatusCard, type Permission } from "@/components/reminder/status-card";
+import { WorkHoursCard } from "@/components/reminder/work-hours-card";
+import { useSettings, useSkip } from "@/hooks/use-settings";
+import { notifyStoredChange } from "@/hooks/use-stored-value";
+import { useTicker } from "@/hooks/use-ticker";
+import { getArtImage } from "@/lib/art-image";
+import { loadHolidayLookup } from "@/lib/holidays";
+import { createReminderEngine, type ReminderEngine } from "@/lib/reminder-engine";
+import { planFor, type HolidayLookup } from "@/lib/schedule";
+
+function readPermission(): Permission {
+  return typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+}
+
+export function ReminderApp() {
+  const [settings, setSettings] = useSettings();
+  const skip = useSkip();
+  const [now, setNow] = useState<Date | null>(null);
+  const [permission, setPermission] = useState<Permission | null>(null);
+  const [holidays, setHolidays] = useState<{ years: string; lookup: HolidayLookup } | null>(null);
+
+  // 다음 근무일이 해를 넘길 수 있어 올해와 내년을 함께 불러온다.
+  const year = now?.getFullYear();
+  useEffect(() => {
+    if (year == null) return;
+    let cancelled = false;
+    loadHolidayLookup([year, year + 1]).then((lookup) => {
+      if (!cancelled) setHolidays({ years: `${year}`, lookup });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [year]);
+
+  const engine = useRef<ReminderEngine | null>(null);
+  const latest = useRef({ settings, lookup: holidays?.lookup });
+  useEffect(() => {
+    latest.current = { settings, lookup: holidays?.lookup };
+  });
+
+  useTicker(() => {
+    const current = new Date();
+    setNow(current);
+    setPermission(readPermission());
+    const { settings: s, lookup } = latest.current;
+    if (!lookup || typeof Notification === "undefined") return;
+    engine.current ??= createReminderEngine({
+      storage: localStorage,
+      notification: Notification,
+      getImage: getArtImage,
+      onSkip: notifyStoredChange,
+    });
+    void engine.current.tick(current, s, lookup);
+  });
+
+  const allow = useCallback(async () => {
+    if (typeof Notification === "undefined") return;
+    await Notification.requestPermission();
+    setPermission(readPermission());
+  }, []);
+
+  const ready = now != null && permission != null && holidays != null;
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-10">
+      <header className="flex flex-col gap-1">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">스트레칭 알림</h1>
+        <p className="text-muted-foreground">
+          평일 업무 시간에 30분마다, 앉은 자리에서 따라 할 스트레칭 하나를 알림으로 보내 드려요.
+        </p>
+      </header>
+      {ready && (
+        <>
+          <StatusCard
+            now={now}
+            plan={planFor(now, settings, holidays.lookup, skip)}
+            permission={permission}
+            duration={settings.duration}
+            onAllow={allow}
+          />
+          <WorkHoursCard settings={settings} onChange={setSettings} />
+          <DurationCard settings={settings} onChange={setSettings} />
+          <InstallCard />
+        </>
+      )}
+    </div>
+  );
+}
