@@ -97,15 +97,14 @@ const ARTS: Record<string, Art> = {
       ${arrow("M246,38 C262,52 264,72 254,88")}`,
   },
 
-  "chin-tuck": {
-    label: "턱 당기기",
-    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}${SIDE_TORSO}
-      <ellipse cx="204" cy="46" rx="19" ry="21" fill="none" class="g"/>
-      <path d="M222,48 L229,55 L221,56" fill="none" class="g"/>
-      ${headSide(184, 46, 1)}
-      ${limb("M182,80 C204,92 224,86 222,64")}
-      ${hand(222, 62, 6)}
-      ${arrow("M246,46 L226,46")}`,
+  "cross-arm": {
+    label: "한 팔 가슴 앞으로 당기기",
+    body: `${CHAIR}${TORSO}${HEAD}
+      ${limb("M214,104 C190,110 150,112 118,106")}
+      ${limb("M150,106 C150,124 160,130 176,122")}
+      ${hand(178, 112, 6.5)}
+      ${DESK}
+      ${arrow("M96,92 C108,80 130,78 150,84")}`,
   },
 
   "shoulder-roll": {
@@ -198,13 +197,14 @@ const ARTS: Record<string, Art> = {
       ${arrow("M86,70 L90,92")}`,
   },
 
-  "forward-bend": {
-    label: "앉아서 상체 앞으로 숙이기",
-    body: `${SIDE_CHAIR}${SIDE_LEGS}
-      ${body("M176,112 C196,96 216,100 232,116")}
-      ${limb("M214,106 C234,124 246,146 250,164")}
-      ${headSide(248, 130, 1)}
-      ${arrow("M190,64 C220,52 258,66 272,104")}`,
+  "elbow-pull": {
+    label: "한 팔꿈치 머리 뒤로 당기기",
+    body: `${CHAIR}${TORSO}${HEAD}
+      ${limb("M214,104 C238,88 240,56 226,40 C218,30 202,34 196,44")}
+      ${limb("M150,102 C142,70 160,26 214,28")}
+      ${hand(222, 30, 6.5)}
+      ${DESK}
+      ${arrow("M262,34 L242,34")}`,
   },
 };
 
