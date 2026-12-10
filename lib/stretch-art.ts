@@ -7,205 +7,279 @@
 export const ART_WIDTH = 364;
 export const ART_HEIGHT = 180;
 
-const INK = "#3a3a3a";
-const SKIN = "#f1f0ec";
+const INK = "#4a433e";
+const SKIN = "#f8dcc8";
+const SHIRT = "#ece7de";
+const PANTS = "#96918a";
+const SHOE = "#fbf9f4";
+const HAIR = "#6a4e3c";
 const ORANGE = "#e2673f";
+const WALL = "#f7f5f0";
+const WOOD = "#e6caa5";
+const CHAIR_C = "#c3ccd3";
+const LEG_C = "#d3dade";
+const LINE = 2;
 
 const STYLE = `
-  .o{fill:none;stroke:${INK};stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
-  .i{fill:none;stroke:${SKIN};stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
-  .l{stroke:${INK};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  .l{stroke:${INK};stroke-width:${LINE};stroke-linejoin:round;stroke-linecap:round}
   .a{fill:none;stroke:${ORANGE};stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-  .bo{fill:none;stroke:${INK};stroke-width:34;stroke-linecap:round;stroke-linejoin:round}
-  .bi{fill:none;stroke:${SKIN};stroke-width:29;stroke-linecap:round;stroke-linejoin:round}
-  .g{fill:none;stroke:#b9b8b2;stroke-width:2.5;stroke-dasharray:5 5;stroke-linecap:round}
 `;
 
-/** 두꺼운 선으로 그린 팔다리 */
-const limb = (d: string) => `<path class="o" d="${d}"/><path class="i" d="${d}"/>`;
-const arrow = (d: string) => `<path class="a" marker-end="url(#ah)" d="${d}"/>`;
-const body = (d: string) => `<path class="bo" d="${d}"/><path class="bi" d="${d}"/>`;
+type P = [number, number];
+
+/** 지나가는 점들을 부드러운 곡선으로 이어 촘촘한 점 목록으로 만든다 (Catmull-Rom). */
+function smooth(pts: P[], per = 14): { p: P; t: number }[] {
+  const out: { p: P; t: number }[] = [];
+  const n = pts.length - 1;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[Math.max(i - 1, 0)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(i + 2, n)];
+    for (let k = 0; k < per; k++) {
+      const u = k / per;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      const f = (a: number, b: number, c: number, d: number) =>
+        0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3);
+      out.push({ p: [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])], t: (i + u) / n });
+    }
+  }
+  out.push({ p: pts[n], t: 1 });
+  return out;
+}
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/** 점들을 따라 굵기가 변하는 둥근 팔다리·몸통. widths는 점 수와 같고 사이는 이어서 계산한다. */
+function tube(pts: P[], widths: number[], fill: string): string {
+  const s = smooth(pts);
+  const wAt = (t: number) => {
+    const x = t * (widths.length - 1);
+    const i = Math.min(Math.floor(x), widths.length - 2);
+    return widths[i] + (widths[i + 1] - widths[i]) * (x - i);
+  };
+  const left: string[] = [];
+  const right: string[] = [];
+  s.forEach(({ p, t }, i) => {
+    const a = s[Math.max(i - 1, 0)].p;
+    const b = s[Math.min(i + 1, s.length - 1)].p;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const w = wAt(t) / 2;
+    left.push(`${r1(p[0] - (dy / len) * w)},${r1(p[1] + (dx / len) * w)}`);
+    right.push(`${r1(p[0] + (dy / len) * w)},${r1(p[1] - (dx / len) * w)}`);
+  });
+  const d = `M${left.join("L")}L${right.reverse().join("L")}Z`;
+  const first = s[0].p;
+  const last = s[s.length - 1].p;
+  const caps = `<circle cx="${r1(first[0])}" cy="${r1(first[1])}" r="${r1(widths[0] / 2)}"/><circle cx="${r1(last[0])}" cy="${r1(last[1])}" r="${r1(widths[widths.length - 1] / 2)}"/>`;
+  return `<g stroke-linejoin="round"><g fill="${INK}" stroke="${INK}" stroke-width="${LINE * 2}"><path d="${d}"/>${caps}</g><g fill="${fill}"><path d="${d}"/>${caps}</g></g>`;
+}
+
+const arm = (pts: P[]) => tube(pts, [15, 12.5, 10.5], SHIRT);
+const thigh = (pts: P[]) => tube(pts, [19, 15.5, 12.5], PANTS);
+const shoe = (x: number, y: number, dir: 1 | -1 = 1, tilt = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${tilt}) scale(${dir} 1)"><path d="M-6,-8 L5,-8 C13,-8 20,-3 20,4 L20,7 L-6,7 Z" fill="${SHOE}" class="l"/><path d="M-6,3 L20,3" class="l" fill="none"/></g>`;
+/** 주먹 쥔 손(둥근 손) */
 const hand = (x: number, y: number, r = 6.5) =>
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${SKIN}" class="l"/>`;
+/** 깍지 낀 손 */
+const clasp = (x: number, y: number, rot = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${rot})"><ellipse rx="11" ry="7.5" fill="${SKIN}" class="l"/><path d="M-5,-5 L-5,5 M0,-6 L0,6 M5,-5 L5,5" class="l" fill="none"/></g>`;
+const arrow = (d: string) => `<path class="a" marker-end="url(#ah)" d="${d}"/>`;
 
-const CHAIR = `<rect x="134" y="80" width="96" height="66" rx="16" fill="#c9c8c3" class="l"/>`;
-const DESK = `
-  <rect x="22" y="140" width="320" height="13" rx="3" fill="${ORANGE}" class="l"/>
-  <rect x="26" y="153" width="312" height="7" fill="#e7e6e1" class="l"/>
-  <rect x="40" y="160" width="9" height="22" fill="#d2d1cc" class="l"/>
-  <rect x="315" y="160" width="9" height="22" fill="#d2d1cc" class="l"/>
-  <path d="M52,140 L60,118 L112,118 L104,140 Z" fill="#e7e6e1" class="l"/>
-  <path d="M40,140 L118,140" class="l" fill="none"/>
-  <rect x="282" y="120" width="20" height="20" rx="3" fill="${SKIN}" class="l"/>
-  <path d="M302,125 q8,0 8,7 q0,6 -8,6" fill="none" class="l"/>`;
-const TORSO = `
-  <path d="M146,100 C160,90 204,90 218,100 L226,141 L138,141 Z" fill="${SKIN}" class="l"/>
-  <path d="M174,92 L182,104 L190,92" fill="none" class="l"/>`;
-const HEAD = `
-  <rect x="175" y="76" width="14" height="14" fill="${SKIN}" class="l"/>
-  <ellipse cx="182" cy="60" rx="19" ry="21" fill="${SKIN}" class="l"/>
-  <path d="M162,58 C158,36 176,30 186,34 C196,28 210,40 202,56 C198,46 190,44 182,46 C174,44 166,48 162,58 Z" fill="#5a5a5a" class="l"/>
-  <circle cx="175" cy="62" r="1.8" fill="${INK}"/><circle cx="189" cy="62" r="1.8" fill="${INK}"/>
-  <path d="M177,70 q5,4 10,0" fill="none" class="l"/>`;
-/** 옆모습 머리. dir=1이면 오른쪽, -1이면 왼쪽을 본다. (cx, cy)는 머리 중심. */
-const headSide = (cx: number, cy: number, dir: 1 | -1) => `
-  <g transform="translate(${cx} ${cy}) scale(${dir} 1)">
-    <ellipse cx="0" cy="0" rx="19" ry="21" fill="${SKIN}" class="l"/>
-    <path d="M18,2 L25,9 L17,10" fill="${SKIN}" class="l"/>
-    <path d="M-19,2 C-24,-20 -4,-27 8,-20 C16,-14 17,-8 15,-4 C8,-12 -4,-12 -9,-6 C-12,-2 -14,4 -19,2 Z" fill="#5a5a5a" class="l"/>
-    <circle cx="9" cy="-1" r="1.8" fill="${INK}"/>
-    <path d="M7,10 q5,2 9,0" fill="none" class="l"/>
+/** 정면 얼굴. (cx, cy)는 머리 중심이고 앞을 본다. */
+const headFront = (cx: number, cy: number, rot = 0) => `
+  <g transform="translate(${cx} ${cy}) rotate(${rot})">
+    <rect x="-6" y="14" width="12" height="14" rx="4" fill="${SKIN}" class="l"/>
+    <ellipse cx="-19" cy="3" rx="3.6" ry="5" fill="${SKIN}" class="l"/><ellipse cx="19" cy="3" rx="3.6" ry="5" fill="${SKIN}" class="l"/>
+    <ellipse cx="0" cy="0" rx="18.5" ry="20.5" fill="${SKIN}" class="l"/>
+    <path d="M-20,-1 C-24,-24 -4,-30 6,-25 C18,-26 26,-12 20,-1 C17,-9 12,-13 4,-14 C-6,-13 -15,-10 -20,-1 Z" fill="${HAIR}" class="l"/>
+    <ellipse cx="-11" cy="8" rx="4" ry="2.6" fill="#f2a79a" opacity=".55"/><ellipse cx="11" cy="8" rx="4" ry="2.6" fill="#f2a79a" opacity=".55"/>
+    <circle cx="-7" cy="2" r="1.9" fill="${INK}"/><circle cx="7" cy="2" r="1.9" fill="${INK}"/>
+    <path d="M-12,-3 q4,-3 7,-1 M5,-4 q4,-2 7,1" fill="none" class="l"/>
+    <path d="M-4,11 q4,3.5 8,0" fill="none" class="l"/>
+  </g>`;
+/** 옆모습 머리. dir=1이면 오른쪽을 본다. (cx, cy)는 머리 중심. */
+const headSide = (cx: number, cy: number, dir: 1 | -1 = 1, rot = 0) => `
+  <g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${dir} 1)">
+    <rect x="-8" y="14" width="12" height="14" rx="4" fill="${SKIN}" class="l"/>
+    <ellipse cx="0" cy="0" rx="18.5" ry="20.5" fill="${SKIN}" class="l"/>
+    <path d="M18,3 L24,9 L17,10" fill="${SKIN}" class="l"/>
+    <path d="M-19,4 C-26,-20 -4,-29 9,-21 C17,-15 18,-8 16,-3 C9,-12 -3,-12 -8,-6 C-11,-2 -12,4 -19,4 Z" fill="${HAIR}" class="l"/>
+    <ellipse cx="-4" cy="3" rx="3.4" ry="4.6" fill="${SKIN}" class="l"/>
+    <ellipse cx="7" cy="8" rx="4" ry="2.6" fill="#f2a79a" opacity=".55"/>
+    <circle cx="9" cy="-1" r="1.9" fill="${INK}"/>
+    <path d="M6,-6 q4,-2 8,0" fill="none" class="l"/>
+    <path d="M8,12 q4,2 8,0" fill="none" class="l"/>
   </g>`;
 
 const wrap = (body: string, label: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ART_WIDTH} ${ART_HEIGHT}" width="${ART_WIDTH}" height="${ART_HEIGHT}" role="img" aria-label="${label}">
 <style>${STYLE}</style>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="${ORANGE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-<rect width="${ART_WIDTH}" height="${ART_HEIGHT}" fill="#f4f3ef"/>
+<rect width="${ART_WIDTH}" height="${ART_HEIGHT}" fill="${WALL}"/>
 ${body}
 </svg>`;
 
+const PLANT = (x: number, y: number) => `
+  <rect x="${x}" y="${y}" width="16" height="16" rx="3" fill="#d6dfd0" class="l"/>
+  <path d="M${x + 8},${y} C${x + 1},${y - 12} ${x + 6},${y - 20} ${x + 9},${y - 24} C${x + 12},${y - 18} ${x + 16},${y - 10} ${x + 8},${y} Z M${x + 8},${y} C${x + 15},${y - 8} ${x + 23},${y - 10} ${x + 26},${y - 14} C${x + 25},${y - 4} ${x + 19},${y} ${x + 8},${y} Z" fill="#9fc08f" class="l"/>`;
+
+/** 정면 장면: 의자 등받이와 책상. 사람은 책상 뒤에 앉는다. */
+const FRONT_CHAIR = `<rect x="132" y="62" width="100" height="84" rx="20" fill="${CHAIR_C}" class="l"/>`;
+const DESK = `
+  <rect x="22" y="140" width="320" height="13" rx="4" fill="${WOOD}" class="l"/>
+  <rect x="26" y="153" width="312" height="7" fill="#ece8e0" class="l"/>
+  <rect x="40" y="160" width="9" height="22" fill="${LEG_C}" class="l"/>
+  <rect x="315" y="160" width="9" height="22" fill="${LEG_C}" class="l"/>
+  <path d="M52,140 L60,118 L112,118 L104,140 Z" fill="#ece8e0" class="l"/>
+  ${PLANT(318, 124)}
+  <rect x="282" y="122" width="18" height="18" rx="4" fill="${SHOE}" class="l"/>
+  <path d="M300,127 q7,0 7,6 q0,5 -7,5" fill="none" class="l"/>`;
+/** 정면 상체: 어깨선이 둥근 셔츠 */
+const TORSO = `
+  <path d="M146,112 C146,96 158,90 182,90 C206,90 218,96 218,112 L224,143 L140,143 Z" fill="${SHIRT}" class="l"/>
+  <path d="M172,90 L182,104 L192,90" fill="none" class="l"/>`;
+
 /** 옆모습 장면: 의자(등받이·좌석·다리)와 바닥. 사람의 엉덩이는 (176,118)이다. */
 const SIDE_CHAIR = `
-  <rect x="0" y="168" width="364" height="12" fill="#e7e6e1"/>
+  <rect x="0" y="168" width="364" height="12" fill="#ece8e0"/>
   <path d="M0,168 L364,168" class="l" fill="none"/>
-  <rect x="138" y="62" width="12" height="68" rx="5" fill="#c9c8c3" class="l"/>
-  <rect x="138" y="124" width="84" height="10" rx="4" fill="#c9c8c3" class="l"/>
-  <rect x="176" y="134" width="8" height="32" fill="#d2d1cc" class="l"/>
-  <rect x="158" y="164" width="44" height="5" rx="2" fill="#d2d1cc" class="l"/>`;
-/** 의자 앞의 책상과 노트북 (옆모습) */
+  <rect x="136" y="60" width="13" height="72" rx="6" fill="${CHAIR_C}" class="l"/>
+  <rect x="136" y="124" width="88" height="11" rx="5" fill="${CHAIR_C}" class="l"/>
+  <rect x="176" y="134" width="8" height="32" fill="${LEG_C}" class="l"/>
+  <rect x="156" y="163" width="48" height="6" rx="3" fill="${LEG_C}" class="l"/>`;
+/** 의자 앞의 책상과 노트북·화분 (옆모습) */
 const SIDE_DESK = `
-  <rect x="268" y="102" width="92" height="10" rx="3" fill="${ORANGE}" class="l"/>
-  <rect x="346" y="112" width="8" height="56" fill="#d2d1cc" class="l"/>
-  <path d="M296,102 L330,102 L322,78 L300,78 Z" fill="#e7e6e1" class="l"/>`;
+  <rect x="268" y="102" width="92" height="10" rx="4" fill="${WOOD}" class="l"/>
+  <rect x="346" y="112" width="8" height="56" fill="${LEG_C}" class="l"/>
+  <path d="M290,102 L322,102 L314,78 L294,78 Z" fill="#ece8e0" class="l"/>
+  ${PLANT(334, 86)}`;
 /** 앉은 다리: 허벅지는 앞으로, 정강이는 아래로, 발은 앞으로 */
-const SIDE_LEGS = `${limb("M176,120 L240,120 L240,162")}${limb("M240,163 L262,164")}`;
+const SIDE_LEGS = `${thigh([[176, 120], [210, 121], [240, 121]])}${thigh([[240, 121], [241, 140], [241, 158]])}${shoe(236, 163)}`;
 /** 곧게 앉은 몸통 (엉덩이 → 어깨) */
-const SIDE_TORSO = body("M177,114 L180,74");
+const sideTorso = (pts: P[]) => tube(pts, [30, 33, 30], SHIRT);
 
 type Art = { label: string; body: string };
 
 const ARTS: Record<string, Art> = {
   "neck-tilt": {
     label: "목 옆으로 기울이기",
-    body: `${CHAIR}${TORSO}
-      ${limb("M150,104 C140,118 140,132 160,138")}
-      <g transform="rotate(24 182 88)">${HEAD}</g>
-      ${limb("M214,104 C236,86 236,58 222,40 C214,32 200,34 194,40")}
-      ${hand(192, 42, 7)}
+    body: `${FRONT_CHAIR}${TORSO}
+      ${arm([[154, 104], [146, 124], [156, 140]])}
+      ${headFront(182, 62, 22)}
+      ${arm([[210, 104], [240, 84], [232, 50], [198, 40]])}
+      ${hand(196, 40, 7)}
       ${DESK}
-      ${arrow("M246,38 C262,52 264,72 254,88")}`,
+      ${arrow("M244,40 C262,54 264,74 254,90")}`,
   },
 
   "cross-arm": {
     label: "한 팔 가슴 앞으로 당기기",
-    body: `${CHAIR}${TORSO}${HEAD}
-      ${limb("M214,100 L116,90")}
-      ${hand(110, 89, 7)}
-      ${limb("M152,106 L160,130 L192,98")}
-      ${hand(194, 96, 6.5)}
+    body: `${FRONT_CHAIR}${TORSO}${headFront(182, 62)}
+      ${arm([[210, 104], [178, 104], [146, 102]])}
+      ${hand(138, 102, 7)}
+      ${arm([[154, 106], [156, 128], [180, 110]])}
+      ${hand(182, 108, 6.5)}
       ${DESK}
-      ${arrow("M92,70 C106,58 130,56 152,66")}`,
+      ${arrow("M104,80 C118,68 138,66 154,74")}`,
   },
 
   "shoulder-roll": {
     label: "어깨 뒤로 돌리기",
-    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}${SIDE_TORSO}
-      ${limb("M180,82 C192,100 196,112 214,120")}
-      <circle cx="180" cy="78" r="9" fill="${SKIN}" class="l"/>
-      ${headSide(184, 46, 1)}
-      <path class="a" marker-end="url(#ah)" d="M204,58 C176,34 128,52 130,84 C132,108 154,114 168,104"/>`,
+    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}
+      ${sideTorso([[177, 118], [180, 98], [182, 78]])}
+      ${headSide(188, 48, 1)}
+      ${arm([[182, 82], [180, 104], [200, 118]])}
+      ${hand(204, 119, 6.5)}
+      <path class="a" marker-end="url(#ah)" d="M186,62 C160,50 138,70 142,92 C145,106 158,110 170,106"/>`,
   },
 
   "arm-reach": {
     label: "깍지 끼고 팔 위로 뻗기",
-    body: `${CHAIR}${TORSO}${HEAD}
-      ${limb("M150,102 C146,74 156,40 176,14")}
-      ${limb("M214,102 C218,74 208,40 188,14")}
-      <ellipse cx="182" cy="12" rx="11" ry="8" fill="${SKIN}" class="l"/>
-      <path d="M176,8 L176,16 M182,6 L182,17 M188,8 L188,16" class="l" fill="none"/>
+    body: `${FRONT_CHAIR}${TORSO}${headFront(182, 66)}
+      ${arm([[154, 106], [146, 70], [168, 28]])}
+      ${arm([[210, 106], [218, 70], [196, 28]])}
+      ${clasp(182, 18)}
       ${DESK}
-      ${arrow("M124,96 L124,40")}
-      ${arrow("M240,96 L240,40")}`,
+      ${arrow("M120,96 L120,42")}
+      ${arrow("M244,96 L244,42")}`,
   },
 
   "chest-open": {
     label: "등 뒤로 깍지 끼고 가슴 펴기",
     body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}
-      ${body("M177,114 C178,100 184,86 187,72")}
-      ${headSide(192, 44, 1)}
-      ${limb("M182,82 C170,96 158,110 150,122")}
-      ${hand(148, 124, 7)}
-      ${arrow("M136,116 L112,128")}
-      ${arrow("M214,96 L238,90")}`,
+      ${sideTorso([[176, 118], [176, 98], [184, 78]])}
+      ${headSide(193, 49, 1, -6)}
+      ${arm([[180, 84], [166, 106], [152, 124]])}
+      ${clasp(150, 126, 40)}
+      ${arrow("M140,112 L118,128")}
+      ${arrow("M218,92 L242,86")}`,
   },
 
   "back-round": {
     label: "깍지 끼고 팔 앞으로 밀어 등 늘이기",
     body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}
-      ${body("M177,114 C164,100 164,84 176,74")}
-      ${headSide(198, 58, 1)}
-      ${limb("M184,82 L256,84")}
-      <ellipse cx="264" cy="85" rx="10" ry="8" fill="${SKIN}" class="l"/>
-      <path d="M258,81 L258,89 M264,79 L264,91 M270,81 L270,89" class="l" fill="none"/>
-      ${arrow("M284,62 L306,62")}
-      ${arrow("M146,92 L126,92")}`,
+      ${sideTorso([[176, 118], [166, 98], [178, 78]])}
+      ${headSide(198, 62, 1, 10)}
+      ${arm([[184, 86], [222, 88], [250, 88]])}
+      ${clasp(262, 88)}
+      ${arrow("M284,66 L308,66")}
+      ${arrow("M150,92 L128,92")}`,
   },
 
   "side-bend": {
     label: "한 팔 위로 올려 옆구리 늘이기",
-    body: `${CHAIR}
-      <g transform="rotate(-12 182 140)">
-        ${limb("M150,104 C140,118 140,132 160,138")}
-        ${TORSO}${HEAD}
-        ${limb("M214,104 C228,70 204,20 160,26")}
-        ${hand(158, 27, 7)}
+    body: `${FRONT_CHAIR}
+      <g transform="rotate(-13 182 142)">
+        ${TORSO}
+        ${arm([[154, 106], [146, 126], [160, 140]])}
+        ${headFront(182, 62)}
+        ${arm([[210, 104], [232, 70], [214, 34], [166, 28]])}
+        ${hand(160, 29, 7)}
       </g>
       ${DESK}
-      ${arrow("M118,44 C94,60 90,88 100,110")}`,
+      ${arrow("M120,44 C96,60 92,88 102,112")}`,
   },
 
   "toe-pull": {
     label: "다리 펴고 발끝 당기기",
     body: `${SIDE_CHAIR}
-      ${limb("M176,120 L226,120 L226,162")}${limb("M226,163 L246,164")}
-      ${limb("M176,120 L296,126")}
-      <rect x="292" y="96" width="14" height="40" rx="6" fill="${SKIN}" class="l"/>
-      ${body("M178,114 C186,100 194,88 202,76")}
-      ${headSide(212, 50, 1)}
-      ${limb("M204,82 C236,86 270,92 296,98")}
-      ${hand(298, 96, 6)}
-      ${arrow("M334,104 L312,104")}`,
+      ${thigh([[176, 120], [210, 121], [226, 121]])}${thigh([[226, 121], [227, 140], [227, 158]])}${shoe(222, 163)}
+      ${thigh([[176, 118], [230, 124], [286, 130]])}
+      <g transform="translate(298 128) rotate(-78)"><path d="M-6,-8 L5,-8 C13,-8 20,-3 20,4 L20,7 L-6,7 Z" fill="${SHOE}" class="l"/><path d="M-6,3 L20,3" class="l" fill="none"/></g>
+      ${sideTorso([[178, 118], [192, 98], [208, 82]])}
+      ${headSide(224, 62, 1, 18)}
+      ${arm([[208, 88], [250, 100], [286, 116]])}
+      ${hand(292, 118, 6)}
+      ${arrow("M336,108 L316,108")}`,
   },
 
   "hip-stretch": {
     label: "다리 꼬아 엉덩이 늘이기",
-    body: `<rect x="0" y="168" width="364" height="12" fill="#e7e6e1"/>
-      <path d="M0,168 L364,168" class="l" fill="none"/>
-      <rect x="134" y="52" width="96" height="76" rx="16" fill="#c9c8c3" class="l"/>
-      <rect x="124" y="130" width="116" height="10" rx="4" fill="#c9c8c3" class="l"/>
-      <rect x="178" y="140" width="8" height="26" fill="#d2d1cc" class="l"/>
-      <rect x="160" y="164" width="44" height="5" rx="2" fill="#d2d1cc" class="l"/>
-      <path d="M146,100 C160,90 204,90 218,100 L224,134 L140,134 Z" fill="${SKIN}" class="l"/>
-      <path d="M174,92 L182,104 L190,92" fill="none" class="l"/>
-      <g transform="translate(0 4) rotate(-5 182 88)">${HEAD}</g>
-      ${limb("M204,130 L238,134 L240,162")}${limb("M240,163 L262,165")}
-      ${limb("M166,128 L104,104")}
-      ${limb("M104,104 L226,122")}
-      <path d="M226,112 L250,114 L250,130 L226,128 Z" fill="${SKIN}" class="l"/>
-      ${limb("M150,104 C130,100 112,96 106,100")}
-      ${hand(106, 98, 6.5)}
-      ${arrow("M86,70 L90,92")}`,
+    body: `${SIDE_CHAIR}${SIDE_DESK}
+      ${thigh([[176, 121], [210, 122], [240, 122]])}${thigh([[240, 122], [241, 140], [241, 158]])}${shoe(236, 163)}
+      ${thigh([[176, 114], [206, 100], [232, 96]])}
+      ${thigh([[232, 98], [246, 108], [252, 118]])}${shoe(262, 114, 1, 20)}
+      ${sideTorso([[178, 116], [188, 98], [200, 80]])}
+      ${headSide(214, 54, 1, 12)}
+      ${arm([[200, 86], [226, 94], [236, 90]])}
+      ${hand(236, 88, 6)}
+      ${arrow("M256,70 L250,90")}`,
   },
 
   "elbow-pull": {
     label: "한 팔꿈치 머리 뒤로 당기기",
-    body: `${CHAIR}${TORSO}${HEAD}
-      ${limb("M214,104 C238,88 240,56 226,40 C218,30 202,34 196,44")}
-      ${limb("M150,102 C142,70 160,26 214,28")}
-      ${hand(222, 30, 6.5)}
+    body: `${FRONT_CHAIR}${TORSO}${headFront(182, 64)}
+      ${arm([[210, 106], [240, 84], [236, 46], [200, 40]])}
+      ${hand(196, 42, 6.5)}
+      ${arm([[154, 106], [138, 66], [168, 22], [220, 22], [238, 44]])}
+      ${hand(240, 48, 6.5)}
       ${DESK}
-      ${arrow("M262,34 L242,34")}`,
+      ${arrow("M274,40 L254,46")}`,
   },
 };
 
