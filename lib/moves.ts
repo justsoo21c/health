@@ -7,7 +7,7 @@ export const MOVES: Move[] = [
   { id: "shoulder-roll", name: "어깨 뒤로 돌리기", text: "어깨를 위로 올렸다가 뒤로 크게 돌려 내려요." },
   { id: "arm-reach", name: "깍지 끼고 팔 위로 뻗기", text: "깍지를 끼고 손바닥이 천장을 향하게 쭉 밀어 올려요." },
   { id: "chest-open", name: "등 뒤로 깍지 끼고 가슴 펴기", text: "등 뒤에서 깍지를 끼고 팔을 뒤로 당기며 가슴을 열어요." },
-  { id: "seated-twist", name: "앉아서 상체 비틀기", text: "한 손은 등받이, 다른 손은 반대쪽 무릎에 두고 천천히 돌아봐요." },
+  { id: "back-round", name: "깍지 끼고 팔 앞으로 밀어 등 늘이기", text: "깍지를 끼고 팔을 앞으로 쭉 밀며 등을 둥글게 말아요." },
   { id: "side-bend", name: "한 팔 위로 올려 옆구리 늘이기", text: "한 팔을 머리 위로 올려 반대쪽으로 천천히 기울여요." },
   { id: "toe-pull", name: "다리 펴고 발끝 당기기", text: "한쪽 다리를 앞으로 펴고 발끝을 몸쪽으로 당겨요." },
   { id: "hip-stretch", name: "다리 꼬아 엉덩이 늘이기", text: "한쪽 발목을 반대쪽 무릎에 올리고 상체를 천천히 숙여요." },

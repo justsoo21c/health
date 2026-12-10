@@ -139,18 +139,16 @@ const ARTS: Record<string, Art> = {
       ${arrow("M214,96 L238,90")}`,
   },
 
-  "seated-twist": {
-    label: "앉아서 상체 비틀기",
-    body: `${CHAIR}
-      <path d="M154,100 C166,90 206,92 216,102 L222,141 L144,141 Z" fill="${SKIN}" class="l"/>
-      <path d="M180,93 L188,105 L194,94" fill="none" class="l"/>
-      ${limb("M156,104 C140,108 128,100 136,86")}
-      ${hand(137, 85)}
-      <g transform="translate(-8 0) rotate(-6 182 88)">${HEAD}</g>
-      ${limb("M212,106 C204,124 182,130 156,128")}
-      ${hand(154, 128)}
-      ${DESK}
-      ${arrow("M246,104 C238,124 210,132 182,132")}`,
+  "back-round": {
+    label: "깍지 끼고 팔 앞으로 밀어 등 늘이기",
+    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}
+      ${body("M177,114 C164,100 164,84 176,74")}
+      ${headSide(198, 58, 1)}
+      ${limb("M184,82 L256,84")}
+      <ellipse cx="264" cy="85" rx="10" ry="8" fill="${SKIN}" class="l"/>
+      <path d="M258,81 L258,89 M264,79 L264,91 M270,81 L270,89" class="l" fill="none"/>
+      ${arrow("M284,62 L306,62")}
+      ${arrow("M146,92 L126,92")}`,
   },
 
   "side-bend": {
