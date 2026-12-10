@@ -67,7 +67,11 @@ export function createReminderEngine(deps: EngineDeps): ReminderEngine {
       if (!slot) return;
       // 그림을 만드는 동안 다음 tick이 같은 알림을 또 띄우지 않도록 먼저 기록한다.
       saveLastFired(storage, slot.getTime());
-      await show(slot, now, settings);
+      try {
+        await show(slot, now, settings);
+      } catch {
+        // 알림을 만들 수 없는 환경이다. 같은 시각을 다시 시도하지 않고 다음 알림 시각을 기다린다.
+      }
     },
   };
 }

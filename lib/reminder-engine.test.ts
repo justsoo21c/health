@@ -166,3 +166,27 @@ describe("누르면 닫고 1시간 쉬기", () => {
     expect(FakeNotification.created).toHaveLength(1);
   });
 });
+
+describe("알림을 만들 수 없을 때", () => {
+  test("브라우저가 알림 생성을 거부해도 오류를 던지지 않고 다음 알림 시각에 다시 시도한다", async () => {
+    let attempts = 0;
+    class Throwing extends FakeNotification {
+      constructor(title: string, options: NotificationOptions) {
+        attempts++;
+        if (attempts === 1) throw new TypeError("Illegal constructor");
+        super(title, options);
+      }
+    }
+    const engine = createReminderEngine({
+      storage: localStorage,
+      notification: Throwing as unknown as typeof Notification,
+      getImage: async () => undefined,
+      onSkip: () => {},
+    });
+    await expect(engine.tick(at(10, 30), settings, noHolidays)).resolves.toBeUndefined();
+    await engine.tick(at(10, 30, 1), settings, noHolidays);
+    expect(FakeNotification.created).toHaveLength(0);
+    await engine.tick(at(11, 0), settings, noHolidays);
+    expect(FakeNotification.created).toHaveLength(1);
+  });
+});
