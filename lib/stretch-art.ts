@@ -65,6 +65,24 @@ const wrap = (body: string, label: string) =>
 ${body}
 </svg>`;
 
+/** 옆모습 장면: 의자(등받이·좌석·다리)와 바닥. 사람의 엉덩이는 (176,118)이다. */
+const SIDE_CHAIR = `
+  <rect x="0" y="168" width="364" height="12" fill="#e7e6e1"/>
+  <path d="M0,168 L364,168" class="l" fill="none"/>
+  <rect x="138" y="62" width="12" height="68" rx="5" fill="#c9c8c3" class="l"/>
+  <rect x="138" y="124" width="84" height="10" rx="4" fill="#c9c8c3" class="l"/>
+  <rect x="176" y="134" width="8" height="32" fill="#d2d1cc" class="l"/>
+  <rect x="158" y="164" width="44" height="5" rx="2" fill="#d2d1cc" class="l"/>`;
+/** 의자 앞의 책상과 노트북 (옆모습) */
+const SIDE_DESK = `
+  <rect x="268" y="102" width="92" height="10" rx="3" fill="${ORANGE}" class="l"/>
+  <rect x="346" y="112" width="8" height="56" fill="#d2d1cc" class="l"/>
+  <path d="M296,102 L330,102 L322,78 L300,78 Z" fill="#e7e6e1" class="l"/>`;
+/** 앉은 다리: 허벅지는 앞으로, 정강이는 아래로, 발은 앞으로 */
+const SIDE_LEGS = `${limb("M176,120 L240,120 L240,162")}${limb("M240,163 L262,164")}`;
+/** 곧게 앉은 몸통 (엉덩이 → 어깨) */
+const SIDE_TORSO = body("M177,114 L180,74");
+
 type Art = { label: string; body: string };
 
 const ARTS: Record<string, Art> = {
@@ -81,26 +99,22 @@ const ARTS: Record<string, Art> = {
 
   "chin-tuck": {
     label: "턱 당기기",
-    body: `${CHAIR}${TORSO}
-      ${limb("M150,104 C140,118 140,132 160,138")}
-      ${limb("M214,104 C224,118 224,132 204,138")}
-      <rect x="175" y="76" width="14" height="14" fill="${SKIN}" class="l"/>
-      <g class="g-head" opacity="0.55"><ellipse cx="170" cy="60" rx="19" ry="21" fill="none" class="g"/></g>
-      ${headSide(192, 58, -1)}
-      ${DESK}
-      ${arrow("M150,26 L186,26")}`,
+    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}${SIDE_TORSO}
+      <ellipse cx="204" cy="46" rx="19" ry="21" fill="none" class="g"/>
+      <path d="M222,48 L229,55 L221,56" fill="none" class="g"/>
+      ${headSide(184, 46, 1)}
+      ${limb("M182,80 C204,92 224,86 222,64")}
+      ${hand(222, 62, 6)}
+      ${arrow("M246,46 L226,46")}`,
   },
 
   "shoulder-roll": {
     label: "어깨 뒤로 돌리기",
-    body: `${CHAIR}
-      ${limb("M148,104 C134,118 138,132 160,138")}
-      ${limb("M216,104 C230,118 226,132 204,138")}
-      ${TORSO}${HEAD}
-      <circle cx="146" cy="100" r="7" fill="${SKIN}" class="l"/><circle cx="218" cy="100" r="7" fill="${SKIN}" class="l"/>
-      ${DESK}
-      ${arrow("M126,112 C112,100 114,76 134,72")}
-      ${arrow("M238,112 C252,100 250,76 230,72")}`,
+    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}${SIDE_TORSO}
+      ${limb("M180,82 C192,100 196,112 214,120")}
+      <circle cx="180" cy="78" r="9" fill="${SKIN}" class="l"/>
+      ${headSide(184, 46, 1)}
+      <path class="a" marker-end="url(#ah)" d="M204,58 C176,34 128,52 130,84 C132,108 154,114 168,104"/>`,
   },
 
   "arm-reach": {
@@ -117,17 +131,13 @@ const ARTS: Record<string, Art> = {
 
   "chest-open": {
     label: "등 뒤로 깍지 끼고 가슴 펴기",
-    body: `${CHAIR}
-      ${limb("M150,104 C126,112 126,134 164,136")}
-      ${limb("M214,104 C238,112 238,134 200,136")}
-      ${TORSO}
-      <path d="M170,112 C176,118 188,118 194,112" fill="none" class="l"/>
-      <g transform="rotate(-6 182 88)">${HEAD}</g>
-      ${DESK}
-      ${arrow("M118,112 L96,126")}
-      ${arrow("M246,112 L268,126")}
-      <path class="a" d="M150,70 C140,64 136,54 138,44" marker-end="url(#ah)"/>
-      <path class="a" d="M214,70 C224,64 228,54 226,44" marker-end="url(#ah)"/>`,
+    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}
+      ${body("M177,114 C178,100 184,86 187,72")}
+      ${headSide(192, 44, 1)}
+      ${limb("M182,82 C170,96 158,110 150,122")}
+      ${hand(148, 124, 7)}
+      ${arrow("M136,116 L112,128")}
+      ${arrow("M214,96 L238,90")}`,
   },
 
   "seated-twist": {
@@ -146,58 +156,55 @@ const ARTS: Record<string, Art> = {
 
   "wrist-pull": {
     label: "팔 앞으로 뻗어 손목 당기기",
-    body: `${CHAIR}${TORSO}${HEAD}
-      ${limb("M218,104 C246,100 266,98 288,98")}
-      <path d="M288,90 L300,90 L302,116 L294,120 L288,108 Z" fill="${SKIN}" class="l"/>
-      ${limb("M148,106 C160,124 250,126 298,118")}
-      ${hand(298, 118, 6)}
-      ${DESK}
-      ${arrow("M326,92 C334,106 330,122 318,130")}`,
+    body: `${SIDE_CHAIR}${SIDE_DESK}${SIDE_LEGS}${SIDE_TORSO}
+      ${headSide(184, 46, 1)}
+      ${limb("M182,80 C206,84 232,82 252,80")}
+      <rect x="248" y="52" width="14" height="32" rx="6" fill="${SKIN}" class="l"/>
+      ${limb("M184,86 C200,110 232,104 258,64")}
+      ${hand(262, 56, 6)}
+      ${arrow("M290,56 L268,56")}`,
   },
 
   "toe-pull": {
     label: "다리 펴고 발끝 당기기",
-    body: `<rect x="14" y="132" width="130" height="12" rx="3" fill="${ORANGE}" class="l"/>
-      <rect x="22" y="144" width="9" height="30" fill="#d2d1cc" class="l"/>
-      <rect x="40" y="108" width="52" height="24" rx="3" fill="#e7e6e1" class="l"/>
-      <rect x="112" y="74" width="40" height="64" rx="14" fill="#c9c8c3" class="l"/>
-      ${limb("M168,134 C168,150 170,164 170,172")}
-      ${limb("M168,134 L262,140")}
-      <path d="M170,106 C180,96 206,96 214,108 L218,138 L162,138 Z" fill="${SKIN}" class="l"/>
-      ${limb("M188,108 C206,124 232,128 246,134")}
-      ${hand(247, 134, 6)}
-      ${headSide(190, 76, 1)}
-      <path d="M264,126 L284,114 L288,126 L272,146 Z" fill="${SKIN}" class="l"/>
-      <path d="M284,114 L290,102" class="l" fill="none"/>
-      ${arrow("M318,146 C322,124 312,108 296,100")}`,
+    body: `${SIDE_CHAIR}
+      ${limb("M176,120 L226,120 L226,162")}${limb("M226,163 L246,164")}
+      ${limb("M176,120 L296,126")}
+      <rect x="292" y="96" width="14" height="40" rx="6" fill="${SKIN}" class="l"/>
+      ${body("M178,114 C186,100 194,88 202,76")}
+      ${headSide(212, 50, 1)}
+      ${limb("M204,82 C236,86 270,92 296,98")}
+      ${hand(298, 96, 6)}
+      ${arrow("M334,104 L312,104")}`,
   },
 
   "hip-stretch": {
     label: "다리 꼬아 엉덩이 늘이기",
-    body: `<rect x="14" y="140" width="110" height="12" rx="3" fill="${ORANGE}" class="l"/>
-      <rect x="22" y="152" width="9" height="26" fill="#d2d1cc" class="l"/>
-      <rect x="112" y="78" width="40" height="64" rx="14" fill="#c9c8c3" class="l"/>
-      ${limb("M168,142 L262,142 L262,172")}
-      ${body("M176,138 C184,120 196,108 206,100")}
-      ${limb("M180,134 L252,116")}
-      ${limb("M252,116 L214,130")}
-      <path d="M204,134 L196,148 L212,148 Z" fill="${SKIN}" class="l"/>
-      ${limb("M210,106 C228,114 240,114 250,112")}
-      ${hand(252, 112, 6)}
-      ${headSide(222, 82, 1)}
-      ${arrow("M276,86 L276,106")}`,
+    body: `<rect x="0" y="168" width="364" height="12" fill="#e7e6e1"/>
+      <path d="M0,168 L364,168" class="l" fill="none"/>
+      <rect x="134" y="52" width="96" height="76" rx="16" fill="#c9c8c3" class="l"/>
+      <rect x="124" y="130" width="116" height="10" rx="4" fill="#c9c8c3" class="l"/>
+      <rect x="178" y="140" width="8" height="26" fill="#d2d1cc" class="l"/>
+      <rect x="160" y="164" width="44" height="5" rx="2" fill="#d2d1cc" class="l"/>
+      <path d="M146,100 C160,90 204,90 218,100 L224,134 L140,134 Z" fill="${SKIN}" class="l"/>
+      <path d="M174,92 L182,104 L190,92" fill="none" class="l"/>
+      <g transform="translate(0 4) rotate(-5 182 88)">${HEAD}</g>
+      ${limb("M204,130 L238,134 L240,162")}${limb("M240,163 L262,165")}
+      ${limb("M166,128 L104,104")}
+      ${limb("M104,104 L226,122")}
+      <path d="M226,112 L250,114 L250,130 L226,128 Z" fill="${SKIN}" class="l"/>
+      ${limb("M150,104 C130,100 112,96 106,100")}
+      ${hand(106, 98, 6.5)}
+      ${arrow("M86,70 L90,92")}`,
   },
 
   "forward-bend": {
     label: "앉아서 상체 앞으로 숙이기",
-    body: `<rect x="14" y="140" width="110" height="12" rx="3" fill="${ORANGE}" class="l"/>
-      <rect x="22" y="152" width="9" height="26" fill="#d2d1cc" class="l"/>
-      <rect x="112" y="84" width="34" height="58" rx="14" fill="#c9c8c3" class="l"/>
-      ${limb("M166,142 L252,142 L252,172")}
-      ${body("M178,132 C192,116 206,106 222,104")}
-      ${limb("M226,110 C246,128 262,148 264,166")}
-      ${headSide(246,120,1)}
-      ${arrow("M190,74 C216,62 250,70 272,94")}`,
+    body: `${SIDE_CHAIR}${SIDE_LEGS}
+      ${body("M176,112 C196,96 216,100 232,116")}
+      ${limb("M214,106 C234,124 246,146 250,164")}
+      ${headSide(248, 130, 1)}
+      ${arrow("M190,64 C220,52 258,66 272,104")}`,
   },
 };
 
